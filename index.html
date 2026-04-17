@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ek Çalışmalar</title>
+  <style>
+    :root{
+      --blue:#0b4ea2;
+      --light:#eef6ff;
+      --white:#ffffff;
+      --text:#173b66;
+      --muted:#5e7ea6;
+      --green:#1faa59;
+      --red:#d63c3c;
+      --gold:#d4a017;
+      --silver:#8f98a3;
+      --bronze:#a96b3c;
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:linear-gradient(180deg,#dcecff,#f7fbff);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .wrap{
+      max-width:950px;
+      margin:0 auto;
+      padding:20px;
+    }
+
+    .card{
+      background:var(--white);
+      border-radius:22px;
+      padding:24px;
+      box-shadow:0 12px 30px rgba(11,78,162,.12);
+      margin-top:20px;
+    }
+
+    h1,h2{
+      margin-top:0;
+      color:var(--blue);
+      text-align:center;
+    }
+
+    .sub{
+      text-align:center;
+      color:var(--muted);
+      margin-top:-4px;
+      margin-bottom:18px;
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      margin-top:10px;
+      margin-bottom:10px;
+    }
+
+    button{
+      border:none;
+      border-radius:12px;
+      padding:12px 18px;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      background:var(--blue);
+      color:white;
+    }
+
+    button.secondary{
+      background:#dcecff;
+      color:var(--blue);
+    }
+
+    button.green{
+      background:var(--green);
+    }
+
+    button.red{
+      background:var(--red);
+    }
+
+    input{
+      width:100%;
+      padding:13px;
+      margin-top:10px;
+      border:2px solid #cfe1ff;
+      border-radius:12px;
+      font-size:16px;
+      box-sizing:border-box;
+    }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      margin-top:18px;
+    }
+
+    .student{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:14px;
+      padding:14px;
+      border-radius:16px;
+      background:#f7fbff;
+      border:2px solid #dbeaff;
+      flex-wrap:wrap;
+    }
+
+    .student-name{
+      font-size:20px;
+      font-weight:800;
+      color:var(--blue);
+    }
+
+    .student-points{
+      font-size:18px;
+      font-weight:700;
+      color:var(--text);
+    }
+
+    .student-right{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .badge{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:999px;
+      background:#e7f2ff;
+      color:var(--blue);
+      font-weight:700;
+    }
+
+    .gold{
+      background:#fff3c4;
+      color:#8a6700;
+    }
+
+    .silver{
+      background:#edf1f5;
+      color:#5f6975;
+    }
+
+    .bronze{
+      background:#f5e2d3;
+      color:#8a542f;
+    }
+
+    .hidden{
+      display:none;
+    }
+
+    .small{
+      color:var(--muted);
+      font-size:14px;
+      text-align:center;
+      margin-top:10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- ANA SAYFA -->
+    <div class="card" id="homeScreen">
+      <h1>Ek Çalışmalar</h1>
+      <div class="sub">Öğrenci listesi ve artı puanlar</div>
+
+      <div class="actions">
+        <button onclick="openTeacherLogin()">Öğretmen Girişi</button>
+        <button class="secondary" onclick="setSort('puan')">🏆 En Çok Puan</button>
+        <button class="secondary" onclick="setSort('alfabe')">🔤 Alfabetik</button>
+        <button class="secondary" onclick="resetAll()">Sıfırla</button>
+      </div>
+
+      <div class="list" id="studentList"></div>
+      <div class="small">Öğretmen giriş yapınca öğrenci ekleyebilir ve puan verebilir.</div>
+    </div>
+
+    <!-- ÖĞRETMEN GİRİŞ -->
+    <div class="card hidden" id="teacherLoginScreen">
+      <h2>Öğretmen Girişi</h2>
+      <input id="teacherPass" type="password" placeholder="Şifre">
+      <div class="actions">
+        <button onclick="teacherLogin()">Giriş Yap</button>
+        <button class="secondary" onclick="goHome()">Geri</button>
+      </div>
+    </div>
+
+    <!-- ÖĞRETMEN PANELİ -->
+    <div class="card hidden" id="teacherPanelScreen">
+      <h2>Öğretmen Paneli</h2>
+      <div class="sub">Öğrenci ekle ve artı puan ver</div>
+
+      <input id="newStudentName" placeholder="Yeni öğrenci adı">
+      <div class="actions">
+        <button onclick="addStudent()">Öğrenci Ekle</button>
+        <button class="secondary" onclick="goHome()">Ana Sayfa</button>
+      </div>
+
+      <div class="list" id="teacherStudentList"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const TEACHER_PASSWORD = "4A1903";
+    const STORAGE_KEY = "ek_calismalar_students";
+    let currentSort = "puan";
+
+    function getStudents(){
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    }
+
+    function saveStudents(students){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    }
+
+    function showScreen(id){
+      document.getElementById("homeScreen").classList.add("hidden");
+      document.getElementById("teacherLoginScreen").classList.add("hidden");
+      document.getElementById("teacherPanelScreen").classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function goHome(){
+      renderHome();
+      showScreen("homeScreen");
+    }
+
+    function openTeacherLogin(){
+      document.getElementById("teacherPass").value = "";
+      showScreen("teacherLoginScreen");
+    }
+
+    function teacherLogin(){
+      const pass = document.getElementById("teacherPass").value.trim();
+
+      if(pass !== TEACHER_PASSWORD){
+        alert("Şifre yanlış.");
+        return;
+      }
+
+      renderTeacherPanel();
+      showScreen("teacherPanelScreen");
+    }
+
+    function setSort(type){
+      currentSort = type;
+      renderHome();
+    }
+
+    function getSortedStudents(students){
+      let sorted = [...students];
+
+      if(currentSort === "puan"){
+        sorted.sort((a,b) => b.points - a.points || a.name.localeCompare(b.name, "tr"));
+      } else {
+        sorted.sort((a,b) => a.name.localeCompare(b.name, "tr"));
+      }
+
+      return sorted;
+    }
+
+    function getRankBadge(index){
+      if(index === 0) return `<div class="badge gold">🥇 1.</div>`;
+      if(index === 1) return `<div class="badge silver">🥈 2.</div>`;
+      if(index === 2) return `<div class="badge bronze">🥉 3.</div>`;
+      return `<div class="badge">${index + 1}.</div>`;
+    }
+
+    function renderHome(){
+      const students = getStudents();
+      const list = document.getElementById("studentList");
+      const sorted = getSortedStudents(students);
+
+      if(sorted.length === 0){
+        list.innerHTML = `<div class="student"><div class="student-name">Henüz öğrenci eklenmedi</div></div>`;
+        return;
+      }
+
+      list.innerHTML = sorted.map((s, index) => `
+        <div class="student">
+          <div>
+            ${getRankBadge(index)}
+            <div class="student-name">${escapeHtml(s.name)}</div>
+          </div>
+          <div class="student-right">
+            <div class="badge">Artı Puan: ${s.points}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderTeacherPanel(){
+      const students = getStudents();
+      const list = document.getElementById("teacherStudentList");
+      const sorted = getSortedStudents(students);
+
+      if(sorted.length === 0){
+        list.innerHTML = `<div class="student"><div class="student-name">Henüz öğrenci eklenmedi</div></div>`;
+        return;
+      }
+
+      list.innerHTML = sorted.map((s, index) => `
+        <div class="student">
+          <div>
+            ${getRankBadge(index)}
+            <div class="student-name">${escapeHtml(s.name)}</div>
+            <div class="student-points">Artı Puan: ${s.points}</div>
+          </div>
+          <div class="student-right">
+            <button class="green" onclick="changePointsByName('${escapeJs(s.name)}', 1)">+1</button>
+            <button class="red" onclick="changePointsByName('${escapeJs(s.name)}', -1)">-1</button>
+            <button class="secondary" onclick="removeStudentByName('${escapeJs(s.name)}')">Sil</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addStudent(){
+      const input = document.getElementById("newStudentName");
+      const name = input.value.trim();
+
+      if(!name){
+        alert("Öğrenci adı gir.");
+        return;
+      }
+
+      const students = getStudents();
+
+      if(students.some(s => s.name.toLowerCase() === name.toLowerCase())){
+        alert("Bu öğrenci zaten var.");
+        return;
+      }
+
+      students.push({
+        name,
+        points: 0
+      });
+
+      saveStudents(students);
+      input.value = "";
+      renderTeacherPanel();
+      renderHome();
+    }
+
+    function changePointsByName(name, delta){
+      const students = getStudents();
+      const student = students.find(s => s.name === name);
+
+      if(!student) return;
+
+      student.points += delta;
+
+      if(student.points < 0){
+        student.points = 0;
+      }
+
+      saveStudents(students);
+      renderTeacherPanel();
+      renderHome();
+    }
+
+    function removeStudentByName(name){
+      const students = getStudents().filter(s => s.name !== name);
+      saveStudents(students);
+      renderTeacherPanel();
+      renderHome();
+    }
+
+    function resetAll(){
+      if(confirm("Tüm öğrenciler ve puanlar silinsin mi?")){
+        localStorage.removeItem(STORAGE_KEY);
+        renderHome();
+      }
+    }
+
+    function escapeHtml(text){
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeJs(text){
+      return String(text)
+        .replaceAll("\\", "\\\\")
+        .replaceAll("'", "\\'");
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
